@@ -5,7 +5,7 @@ One folder per GPO, produced by [`scripts/export-gpos.ps1`](../scripts/export-gp
 | File | Use |
 |---|---|
 | `report.html` | Human-readable settings, same view as GPMC → *Settings* |
-| `report.xml` | Same report as XML — the format Intune **Group Policy analytics** imports (Phase 4) |
+| `report.xml` | Same report as XML — the format Intune **Group Policy analytics** imports |
 | `{GUID}/` + `manifest.xml` | `Backup-GPO` output; restore with `Import-GPO` or GPMC |
 
 The GPMC-built GPOs (`WS - Logon Banner`, `WS - Remote Desktop`, `WS - LAPS`) have no script that shows their settings, so these exports are their record.

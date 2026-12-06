@@ -1,21 +1,21 @@
-# Enterprise IT Lab — Windows endpoint management, on-prem to cloud
+# Enterprise IT Lab — Windows Server & Active Directory infrastructure
 
 [![PowerShell lint](https://github.com/Symeonfokas/Enterprise-IT-Lab/actions/workflows/lint.yml/badge.svg)](.github/workflows/lint.yml)
 
-A hands-on lab for **endpoint / modern workplace engineering**: managing and securing Windows endpoints the way enterprises actually run them — starting from the on-prem foundation (Active Directory, Group Policy, Windows LAPS) and moving to cloud management (Entra ID, Intune, Autopilot).
+A hands-on **Windows Server infrastructure** lab: Active Directory, DNS, Group Policy and Windows LAPS, built and operated the way enterprises run them — least privilege by design, every change scripted and tested — and growing towards a production-shaped environment: redundant domain controllers, patch management, backup and recovery, PKI and hybrid identity.
 
 Built from scratch on an Apple Silicon Mac using UTM, and documented step by step, including issues hit and how they were resolved.
 
-**Why on-prem first:** most enterprises are hybrid. A clean move to Intune starts from a known, documented baseline — the Group Policy, LAPS and BitLocker configuration built here *is* that baseline, and Phase 4 migrates it to cloud management.
+**Focus:** the on-prem core most enterprises still run on — identity, policy, name resolution and the security around them. Most environments are hybrid, and a hybrid setup is only as healthy as the AD underneath it, so the roadmap builds that core out first (redundancy, patching, recovery, PKI) and connects it to Entra ID last.
 
 ## At a glance
 
 | Area | What's demonstrated |
 |---|---|
 | **Group Policy** | Computer vs user policy design, security filtering (incl. the MS16-072 read requirement), Group Policy Preferences, `gpresult`-based troubleshooting |
-| **Endpoint security** | Windows LAPS with encrypted passwords and scoped read/decrypt delegation; RDP restricted to IT via policy |
+| **Local admin & remote access** | Windows LAPS with encrypted passwords and scoped read/decrypt delegation; RDP restricted to IT via policy |
 | **Access control** | Least privilege on specific OUs, purpose-built access groups, every control tested as an allowed and a denied user |
-| **Windows 11 clients** | Domain join, policy verification, RSAT on Windows 11 Arm64 |
+| **Domain clients** | Windows 11 domain join, policy verification, RSAT on Windows 11 Arm64 |
 | **Active Directory** | Forest/DNS build, OU design, computer redirection, users and groups |
 | **PowerShell** | Config-driven, idempotent build scripts reusable in any domain: `-WhatIf`, comment-based help, wrong-domain guard, linted in CI ([`scripts/`](scripts/)) |
 | **Troubleshooting** | Every issue hit is documented with cause and fix ([troubleshooting.md](docs/troubleshooting.md)) |
@@ -126,7 +126,7 @@ Deliberate simplifications compared with a production domain:
 | DC's static IP sits inside the macOS DHCP range | Static addresses excluded from DHCP scopes or reserved |
 | Admin rights on everyday accounts *(being fixed — see roadmap)* | Separate admin accounts and tiered administration |
 | No central logging or monitoring | Event forwarding / SIEM, alerting on privileged changes |
-| No PKI, no patch management | AD CS for certificates; WSUS, ConfigMgr or Intune for updates |
+| No PKI, no patch management | AD CS for certificates; WSUS or ConfigMgr for updates |
 | DC runs under x86 emulation | Native hardware or cloud VMs, so timings here aren't representative |
 
 ## Design decisions and gotchas
@@ -146,27 +146,29 @@ Deliberate simplifications compared with a production domain:
 - [x] Group Policy: computer and user policies, security filtering, Preferences
 - [x] Windows LAPS — unique, encrypted, rotating local admin passwords in AD
 
-**Phase 2 — Endpoint security hardening**
+**Phase 2 — Privileged access and AD hardening**
 - [ ] **Separate admin accounts for IT** — `OU=Admin Accounts`, `adm-nikos`, `GG_Helpdesk_Admins` replacing `GG_IT` in the LAPS reader group and the RDP GPO.
   *Why:* today the same account that reads email and browses the web can read every workstation's local admin password. One phishing click would expose them all. Admin tasks should run from an account that does nothing else (*Run as different user*). Test: `nikos` is denied, `adm-nikos` succeeds.
+- [ ] **Tiered administration** — GPO on `OU=Workstations` with *Deny log on locally* and *Deny log on through Remote Desktop Services* for Domain Admins, so higher-tier credentials are never exposed on lower-tier machines
 - [ ] LAPS-managed local admin account usable for sign-in (built-in Administrator is disabled on Windows 11) — *scripted in [08](docs/08-least-privilege.md) via automatic account management*
 - [ ] Delegated domain join account, `ms-DS-MachineAccountQuota = 0`, AGDLP for LAPS — *scripted in [08](docs/08-least-privilege.md)*
 - [ ] Export all GPOs to [`gpo/`](gpo/)
 - [ ] BitLocker on WS01 with recovery keys escrowed to AD
 
-**Phase 3 — Hybrid identity**
+**Phase 3 — Resilience**
+- [ ] Second domain controller (`DC02`) on native x86 hardware — AD replication, FSMO role placement, `dcdiag` / `repadmin` health checks
+- [ ] DHCP on Windows Server with scopes and reservations (moves the lab off the macOS DHCP range)
+- [ ] System-state backup and a tested AD recovery: AD Recycle Bin, authoritative restore of a deleted OU
+
+**Phase 4 — Server services**
+- [ ] WSUS: product/classification selection, approval workflow, GPO-targeted update groups
+- [ ] File server: SMB shares with NTFS permissions via AGDLP, DFS Namespaces
+- [ ] AD Certificate Services (PKI): enterprise CA, certificate templates, autoenrollment
+- [ ] Central logging with Windows Event Forwarding; alerting on privileged group changes
+
+**Phase 5 — Hybrid identity**
 - [ ] Entra Connect sync, hybrid Entra join
-
-**Phase 4 — Cloud endpoint management**
-- [ ] Intune enrollment and co-management
-- [ ] Windows Autopilot
-- [ ] Compliance policies and Conditional Access for devices
-- [ ] Win32 app packaging and deployment
-- [ ] Migrate the lab's GPOs, LAPS and BitLocker settings to Intune (Settings Catalog / endpoint security policies)
-
-**Infrastructure**
-- [ ] AD Certificate Services (PKI)
-- [ ] Move DC to native x86 hardware or Azure (x86 emulation on Apple Silicon is very slow)
+- [ ] Azure Arc for the on-prem servers
 
 ## License
 
