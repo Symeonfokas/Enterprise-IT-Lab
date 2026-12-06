@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     The reports make GPMC-built settings reviewable without a lab, and the XML report is the
-    format Intune Group Policy analytics imports (Phase 4). Re-run after every GPO change and
+    format Intune Group Policy analytics imports. Re-run after every GPO change and
     commit the result. Reports contain SIDs and object names, no passwords.
 
 .PARAMETER ConfigPath
